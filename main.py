@@ -1,40 +1,44 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import threading
 
 from database.db import engine
 from models.post import Base
 from routers.analytics import router as analytics_router
+
+import threading
 from ingestion.live_generator import generate_live_posts
 
 # -----------------------------
 # Create FastAPI app
 # -----------------------------
-app = FastAPI(title="Social Media Analytics Dashboard")
+app = FastAPI(title="Social Media Analytics API")
 
 # -----------------------------
-# Enable CORS (Frontend Access)
+# Enable CORS (REQUIRED for Netlify)
 # -----------------------------
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://social-media-analysis.netlify.app/"],  # allow React frontend
+    allow_origins=["https://social-media-analysis.netlify.app/"],  # later replace with Netlify URL
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # -----------------------------
-# Create Database Tables
+# Create database tables
 # -----------------------------
 Base.metadata.create_all(bind=engine)
 
 # -----------------------------
-# Include Routers
+# Include analytics router
+# Final endpoints:
+# /analytics/posts
+# /analytics/summary
 # -----------------------------
 app.include_router(analytics_router, prefix="/analytics", tags=["Analytics"])
 
 # -----------------------------
-# Start Live Data Generator
+# Start live data generator
 # -----------------------------
 @app.on_event("startup")
 def start_live_data():
@@ -45,8 +49,8 @@ def start_live_data():
     thread.start()
 
 # -----------------------------
-# Root Health Check
+# Root health check
 # -----------------------------
 @app.get("/")
 def root():
-    return {"status": "Backend is running 🚀"}
+    return {"status": "Backend running successfully 🚀"}
