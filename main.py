@@ -17,7 +17,7 @@ app = FastAPI(title="Social Media Analytics Dashboard")
 # -----------------------------
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # allow React frontend
+    allow_origins=["https://social-media-analysis.netlify.app/"],  # allow React frontend
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
