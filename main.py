@@ -1,22 +1,52 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+import threading
+
 from database.db import engine
 from models.post import Base
 from routers.analytics import router as analytics_router
-
-import threading
 from ingestion.live_generator import generate_live_posts
 
-app = FastAPI(title="Social Media Analytics API")
+# -----------------------------
+# Create FastAPI app
+# -----------------------------
+app = FastAPI(title="Social Media Analytics Dashboard")
 
-# Create DB tables
+# -----------------------------
+# Enable CORS (Frontend Access)
+# -----------------------------
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # allow React frontend
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# -----------------------------
+# Create Database Tables
+# -----------------------------
 Base.metadata.create_all(bind=engine)
 
-# Start live generator
-threading.Thread(target=generate_live_posts, daemon=True).start()
+# -----------------------------
+# Include Routers
+# -----------------------------
+app.include_router(analytics_router, prefix="/analytics", tags=["Analytics"])
 
-# Routers
-app.include_router(analytics_router)
+# -----------------------------
+# Start Live Data Generator
+# -----------------------------
+@app.on_event("startup")
+def start_live_data():
+    thread = threading.Thread(
+        target=generate_live_posts,
+        daemon=True
+    )
+    thread.start()
 
+# -----------------------------
+# Root Health Check
+# -----------------------------
 @app.get("/")
 def root():
-    return {"status": "API running 🚀"}
+    return {"status": "Backend is running 🚀"}
